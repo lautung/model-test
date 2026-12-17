@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#3d8bff">
+  <title>超级马里奥 3D 大冒险</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas" aria-label="3D 游戏画面"></canvas>
+  <div id="vignette"></div>
+  <div id="fade"></div>
+  <div id="damage-flash"></div>
+
+  <!-- ============ 游戏 HUD ============ -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-card hud-level-card">
+        <div class="world-badge" id="hud-world">1-1</div>
+        <div class="hud-level-info">
+          <div class="hud-level-name" id="hud-level">蘑菇原野</div>
+          <div class="hud-progress" title="关卡进度">
+            <div class="hud-progress-fill" id="hud-progress-fill"></div>
+            <div class="hud-progress-runner" id="hud-progress-runner"></div>
+            <div class="hud-progress-flag">⚑</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill stat-coin" title="金币">
+          <svg class="coin-svg" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" fill="#b87400"/>
+            <circle cx="16" cy="14.5" r="12.5" fill="#ffd234"/>
+            <circle cx="16" cy="14.5" r="9" fill="#ffe680"/>
+            <rect x="14" y="8.5" width="4" height="12" rx="2" fill="#d08a00"/>
+          </svg>
+          <span id="hud-coins">0</span><small id="hud-coins-par">/ 25</small>
+        </div>
+        <div class="stat-pill stat-score" title="分数">
+          <span class="stat-mini-icon star-mini">★</span>
+          <span id="hud-score">000000</span>
+        </div>
+        <div class="stat-pill stat-time" title="用时">
+          <svg class="clock-svg" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="17" r="12" fill="none" stroke="currentColor" stroke-width="3.5"/>
+            <path d="M16 10v7l5 3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M11 3h10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+          <span id="hud-time">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="power-pill" id="hud-power"><span class="power-dot"></span><span id="hud-power-text">小马力欧</span></div>
+        <div class="lives-pill" title="剩余生命">
+          <span class="heart-icon">♥</span><span id="hud-lives">× 3</span>
+        </div>
+        <button id="btn-sound-hud" class="icon-btn" aria-label="切换声音" title="声音">🔊</button>
+        <button id="btn-pause" class="icon-btn" aria-label="暂停游戏" title="暂停 (Esc)">❚❚</button>
+      </div>
+    </div>
+
+    <div id="star-timer" class="star-timer hidden">
+      <span class="star-timer-label">★ 无敌星时间</span>
+      <div class="star-timer-track"><i id="star-bar"></i></div>
+      <span id="star-seconds">8.0s</span>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="hint-bar" id="hint-bar">
+      <span><kbd>WASD</kbd> 移动</span>
+      <span><kbd>Space</kbd> 跳跃</span>
+      <span><kbd>Shift</kbd> 冲刺</span>
+      <span><kbd>拖动鼠标</kbd> 视角</span>
+    </div>
+  </div>
+
+  <!-- 关卡开场字幕 -->
+  <div id="stage-intro" class="stage-intro">
+    <div class="stage-intro-world" id="intro-world">WORLD 1-1</div>
+    <div class="stage-intro-name" id="intro-name">蘑菇原野</div>
+    <div class="stage-intro-line"></div>
+    <div class="stage-intro-sub" id="intro-sub">冲向终点旗杆！</div>
+  </div>
+
+  <!-- ============ 标题界面 ============ -->
+  <section id="screen-title" class="screen title-screen">
+    <div class="title-shade"></div>
+    <div class="title-wrap">
+      <div class="title-chip"><span class="chip-dot"></span> 本地 3D 平台冒险 · 离线可玩</div>
+      <h1 class="logo" aria-label="Super Mario 3D">
+        <span class="logo-super">SUPER</span>
+        <span class="logo-mario">MARIO</span>
+        <span class="logo-3d">3D</span>
+      </h1>
+      <div class="logo-cn">超级马里奥 <em>大冒险</em></div>
+      <p class="title-desc">穿过蘑菇原野、日落沙丘与星夜城堡，收集金币、顶问号砖、踩扁坏蛋，奔向终点旗杆！</p>
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-primary btn-hero">
+          <span class="btn-play-icon">▶</span><span>开始冒险</span>
+        </button>
+        <button id="btn-levels" class="btn btn-secondary">
+          <span>🗺️</span><span>选择关卡</span>
+        </button>
+      </div>
+      <div class="title-meta">
+        <span>🌍 3 个主题世界</span>
+        <span>🪙 金币收集</span>
+        <span>🍄 道具变身</span>
+        <span id="title-progress">🏆 已通关 0 / 3</span>
+      </div>
+    </div>
+
+    <aside class="title-side">
+      <div class="info-card">
+        <div class="info-card-title"><span class="info-icon">🎮</span> 操作指南</div>
+        <div class="key-row">
+          <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="key-or">/</span><kbd>方向键</kbd></div>
+          <span class="key-desc">移动</span>
+        </div>
+        <div class="key-row">
+          <div class="keys"><kbd class="wide">Space</kbd></div>
+          <span class="key-desc">跳跃 · 长按更高</span>
+        </div>
+        <div class="key-row">
+          <div class="keys"><kbd class="wide">Shift</kbd></div>
+          <span class="key-desc">按住加速奔跑</span>
+        </div>
+        <div class="key-row">
+          <div class="keys"><kbd>鼠标拖动</kbd></div>
+          <span class="key-desc">旋转视角 · 滚轮缩放</span>
+        </div>
+      </div>
+      <div class="tip-card">
+        <span class="tip-bulb">💡</span>
+        <p>顶问号砖块会掉落道具；吃下 <b>超级蘑菇</b> 变大后可以撞碎砖块。踩扁敌人得分，碰到 <b>无敌星</b> 后可以横冲直撞！</p>
+      </div>
+      <div class="title-side-foot">
+        <button id="btn-sound-title" class="sound-chip">🔊 声音：开启</button>
+        <span class="local-tag">无需联网 · 存档保存在本机</span>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ============ 关卡选择 ============ -->
+  <section id="screen-levels" class="screen modal-screen hidden">
+    <div class="panel levels-panel">
+      <div class="panel-head">
+        <div>
+          <div class="eyebrow">选择你的下一站</div>
+          <h2>冒险地图</h2>
+        </div>
+        <button id="btn-levels-back" class="icon-btn close-btn" aria-label="返回标题">✕</button>
+      </div>
+      <div id="level-cards" class="level-cards"></div>
+      <div class="levels-foot">
+        <span>所有关卡均可直接挑战 · 评价条件：通关 ★ / 金币达标 ★ / 限时完成 ★</span>
+        <button id="btn-reset-save" class="link-btn">重置存档</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 暂停 ============ -->
+  <section id="screen-pause" class="screen modal-screen hidden">
+    <div class="panel pause-panel">
+      <div class="eyebrow">游戏暂停</div>
+      <h2>休息一下，水管工！</h2>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn btn-primary">继续游戏</button>
+        <button id="btn-restart" class="btn btn-secondary">重新开始本关</button>
+        <button id="btn-pause-levels" class="btn btn-ghost">返回关卡选择</button>
+      </div>
+      <div class="pause-tips">
+        <div><kbd>WASD</kbd> / <kbd>方向键</kbd> 移动</div>
+        <div><kbd>Space</kbd> 跳跃（长按跳得更高）</div>
+        <div><kbd>Shift</kbd> 冲刺 · <kbd>R</kbd> 快速重开</div>
+        <div><kbd>Esc</kbd> 暂停 / 继续</div>
+      </div>
+      <button id="btn-sound-pause" class="sound-chip centered">🔊 声音：开启</button>
+    </div>
+  </section>
+
+  <!-- ============ 过关结算 ============ -->
+  <section id="screen-complete" class="screen modal-screen hidden">
+    <div class="panel complete-panel">
+      <div class="complete-ribbon">STAGE CLEAR!</div>
+      <div class="complete-flag">🏁</div>
+      <div class="eyebrow" id="complete-world">WORLD 1-1 · 蘑菇原野</div>
+      <h2 id="complete-title">关卡通过！</h2>
+      <div id="complete-stars" class="result-stars"></div>
+      <div class="result-grid">
+        <div class="result-box"><span class="result-label">得分</span><strong id="result-score">0</strong><small id="result-score-note">含时间奖励</small></div>
+        <div class="result-box"><span class="result-label">金币</span><strong id="result-coins">0 / 30</strong><small id="result-coins-note">收集金币</small></div>
+        <div class="result-box"><span class="result-label">用时</span><strong id="result-time">00:00</strong><small id="result-time-note">目标 01:10</small></div>
+      </div>
+      <div class="result-best" id="result-best">🎉 新纪录！</div>
+      <div class="panel-actions">
+        <button id="btn-next-level" class="btn btn-primary">下一关 →</button>
+        <button id="btn-replay" class="btn btn-secondary">再玩一次</button>
+        <button id="btn-complete-levels" class="btn btn-ghost">关卡选择</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 游戏结束 ============ -->
+  <section id="screen-gameover" class="screen modal-screen hidden">
+    <div class="panel gameover-panel">
+      <div class="gameover-skull">💀</div>
+      <div class="eyebrow">GAME OVER</div>
+      <h2>别灰心，再试一次！</h2>
+      <p class="gameover-desc">马力欧的冒险暂时告一段落。小提示：长按跳跃键可以跳得更高，踩敌人头顶就能击败它们。</p>
+      <div class="panel-actions">
+        <button id="btn-retry" class="btn btn-primary">再挑战一次</button>
+        <button id="btn-gameover-levels" class="btn btn-ghost">返回关卡选择</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 移动端触屏控制 ============ -->
+  <div id="mobile-controls" aria-hidden="true">
+    <div class="mobile-dpad">
+      <button class="dpad-btn dpad-up" data-key="KeyW" aria-label="前进">▲</button>
+      <button class="dpad-btn dpad-left" data-key="KeyA" aria-label="向左">◀</button>
+      <button class="dpad-btn dpad-right" data-key="KeyD" aria-label="向右">▶</button>
+      <button class="dpad-btn dpad-down" data-key="KeyS" aria-label="后退">▼</button>
+      <div class="dpad-center"></div>
+    </div>
+    <div class="mobile-actions">
+      <button class="abtn abtn-run" data-key="ShiftLeft">冲刺</button>
+      <button class="abtn abtn-jump" data-key="Space">跳</button>
+    </div>
+  </div>
+
+  <div id="rotate-tip">📱 横屏游玩体验更佳</div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
