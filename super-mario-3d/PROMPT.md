@@ -2,7 +2,7 @@
 
 - 模型：`deepseek-v4.1-flash-1214`
 - 工具：ZCode
-- 归档路径：`deepseek-v4.1-flash-1214/zcode/`
+- 归档路径：`super-mario-3d/`
 - 产出项目：超级马里奥 3D 大冒险（本地可打开的 3D 网页游戏）
 
 ## 任务提示词（原文）
